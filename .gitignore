@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Kosum ciktilari (buyuk, yeniden uretilebilir)
+sonuclar/
+*.log
+
+# Lisans ve gizli dosyalar
+*.lic
+.env
+
+# Isletim sistemi
+.DS_Store
+Thumbs.db

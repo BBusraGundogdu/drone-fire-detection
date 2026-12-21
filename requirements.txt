@@ -1,0 +1,5 @@
+numpy
+pandas
+matplotlib
+gurobipy  # gecerli Gurobi lisansi gerekir
+shapely  # yalnizca sekil_ciz.py icin
