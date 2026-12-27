@@ -1,0 +1,110 @@
+<!doctype html><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin">
+<style>__LEAFLET_CSS__</style>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,"Segoe UI",sans-serif;color:#191919;background:#fff}
+#wrap{border:1px solid #d9d9d9;border-radius:8px;overflow:hidden;background:#fff}
+#map{height:480px;background:#e9ebe6}
+[hidden]{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px}
+.bar+.bar{border-top:1px solid #ececec}
+button,select{font:inherit;padding:6px 11px;border:1px solid #c4c4c4;border-radius:6px;background:#fff;color:#191919;cursor:pointer}
+button[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
+#play{min-width:92px;font-weight:600}
+input[type=range]{flex:1;min-width:140px;accent-color:#191919}
+#saat{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;min-width:58px}
+.st{color:#555}.st b{color:#191919;font-variant-numeric:tabular-nums}
+.leg{display:flex;align-items:center;gap:6px;color:#555;font-size:13px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.dr{display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:700;font-size:10px;box-shadow:0 1px 4px #0007}
+.dr.sel{outline:3px solid #191919}
+.is{display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #191919;border-radius:6px;font-weight:700;font-size:12px}
+#info{padding:9px 12px;border-top:1px solid #ececec;color:#444;min-height:40px}
+:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+</style>
+<div id="wrap">
+<div class="bar" id="ust"></div>
+<div id="map"></div>
+<div class="bar" id="oynat" hidden>
+ <button id="play"></button><span id="saat">00:00</span>
+ <input type="range" id="t" min="0" max="144" step="1" value="0">
+ <select id="hiz"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="3">3×</option></select>
+</div>
+<div class="bar" id="stat" hidden></div>
+<div id="info"></div>
+</div>
+<script>__LEAFLET_JS__</script>
+<script>
+const V=__VERI__, L_=V.metin, $=i=>document.getElementById(i);
+const map=L.map('map',{preferCanvas:true,zoomSnap:.25});
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri, Maxar, Earthstar Geographics'});
+const carto=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors © CARTO'});
+esri.addTo(map);
+L.control.layers({[L_.uydu]:esri,[L_.harita]:carto},null,{collapsed:false}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+const la0=V.hex.reduce((s,h)=>s+h.la,0)/V.hex.length, ML=111000*Math.cos(la0*Math.PI/180), R=68;
+const hexagon=h=>[30,90,150,210,270,330].map(a=>[h.la+R*Math.sin(a*Math.PI/180)/111000,h.lo+R*Math.cos(a*Math.PI/180)/ML]);
+const RAMP=['#fff3c4','#fed976','#fd9a3c','#f0471f','#a80f26'];
+function karis(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));a=p(a);b=p(b);return 'rgb('+a.map((x,i)=>Math.round(x+(b[i]-x)*k))+')'}
+function risk(v,mn,mx){let k=Math.max(0,Math.min(.9999,(v-mn)/(mx-mn)))*4,i=Math.floor(k);return karis(RAMP[i],RAMP[i+1],k-i)}
+// ziyaret durumu: bekleme / izin verilen sure
+const DURUM=o=>o>1?'#b5122b':o>.75?'#f2a600':'#8fc7a5';
+const POS={};V.hex.forEach(h=>POS[h.id]=[h.la,h.lo]);V.ist.forEach(s=>POS[s.id]=[s.la,s.lo]);
+let katman=V.mod==='risk'?'toplam':'durum',t=39,sel=null;
+const poly=V.hex.map(h=>{const p=L.polygon(hexagon(h),{color:'#fff',weight:.7,fillOpacity:.68});p.addTo(map);
+ p.bindTooltip(()=>ipucu(h),{sticky:true});return p});
+const SINIR=L.featureGroup(poly).getBounds();let genis=0;
+const sigdir=()=>{const w=$('map').clientWidth;if(!w||Math.abs(w-genis)<2)return;genis=w;map.invalidateSize({animate:false});map.fitBounds(SINIR,{padding:[14,14],animate:false})};
+map.setView(SINIR.getCenter(),15);sigdir();new ResizeObserver(sigdir).observe($('map'));
+V.ist.forEach(s=>L.marker([s.la,s.lo],{zIndexOffset:5000,interactive:false,icon:L.divIcon({className:'is',html:s.id,iconSize:[30,24]})}).addTo(map));
+const n1=x=>Number(x).toLocaleString(V.dil,{maximumFractionDigits:2});
+function ipucu(h){const b='<b>'+h.id+'</b><br>'+L_.risk+': '+n1(h.b.toplam);
+ if(V.mod==='risk')return b+'<br>'+V.bil.slice(1).map(k=>k.ad+': '+n1(h.b[k.k])).join('<br>');
+ const s=Math.floor(t);return b+'<br>'+L_.sinir+': '+Math.round(h.mi)+' '+L_.dk+'<br>'+L_.gecen+': '+h.tau[s]+' '+L_.dk+'<br>'+L_.ziyaret+': '+h.z}
+function boya(){const s=Math.floor(t);V.hex.forEach((h,i)=>{
+ const f=katman==='durum'?DURUM(h.tau[s]/h.mi):katman==='toplam'?risk(h.b.toplam,1,8):risk(h.b[katman],1,10);
+ poly[i].setStyle({fillColor:f})})}
+function lejant(){let e=$('leg');e.innerHTML=katman==='durum'?
+ [['#8fc7a5',L_.iyi],['#f2a600',L_.yakin],['#b5122b',L_.gec]].map(x=>'<span class="sw" style="background:'+x[0]+'"></span>'+x[1]).join(' '):
+ '1'+'<span style="width:110px;height:12px;border-radius:3px;background:linear-gradient(90deg,'+RAMP+')"></span>'+(katman==='toplam'?'8':'10')+' '+L_.riskyon}
+const kat=V.mod==='risk'?V.bil:[{k:'durum',ad:L_.durum},{k:'toplam',ad:L_.riskkat}];
+kat.forEach(k=>{const b=document.createElement('button');b.textContent=k.ad;b.setAttribute('aria-pressed',k.k===katman);
+ b.onclick=()=>{katman=k.k;[...$('ust').querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));boya();lejant()};$('ust').append(b)});
+$('ust').insertAdjacentHTML('beforeend','<span class="leg" id="leg"></span>');
+boya();lejant();
+if(V.mod==='risk'){$('info').textContent=L_.riskinfo;
+ (V.sinir||[]).forEach((g,i)=>L.polyline(g,{color:i?'#191919':'#1f3b73',weight:3,dashArray:i?null:'7 6',interactive:false}).addTo(map));}
+else{
+ $('oynat').hidden=$('stat').hidden=false;
+  const D=V.dron,iz=L.polyline([],{color:'#191919',weight:3,dashArray:'5 5',interactive:false}).addTo(map);
+ const renk={m:'#257de0',v:'#257de0',c:'#008a17',i:'#6b6b6b'};
+ const ayni={};D.forEach(d=>{(ayni[d.home]=ayni[d.home]||[]).push(d)});
+ D.forEach(d=>{const g=ayni[d.home],k=g.indexOf(d),a=2*Math.PI*k/g.length,r=g.length>8?(k%2?125:85):85;
+  d.of=[r*Math.sin(a)/111000,r*Math.cos(a)/ML];
+  d.m=L.marker(POS[d.home],{icon:L.divIcon({className:'dr',html:d.id.slice(1),iconSize:[23,23]}),title:d.id}).addTo(map);
+  d.m.on('click',()=>{sel=sel===d?null:d;ciz()})});
+ const yer=(d,s)=>{const p=POS[d.pos[s]];return d.pos[s]===d.home?[p[0]+d.of[0],p[1]+d.of[1]]:p};
+ const ss=s=>String(Math.floor(s/6)).padStart(2,'0')+':'+Math.floor(s%6)+'0';
+ let sonS=-1;
+ function ciz(){const s=Math.min(143,Math.floor(t)),f=t>=144?1:t-s,e=f<.5?2*f*f:1-2*(1-f)*(1-f);
+  let hav=0,sar=0;
+  D.forEach(d=>{const a=yer(d,s),b=yer(d,s+1);d.m.setLatLng([a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e]);
+   const el=d.m.getElement();el.style.background=renk[d.act[s]];el.classList.toggle('sel',sel===d);
+   if(d.act[s]==='m'||d.act[s]==='v')hav++;if(d.act[s]==='c')sar++});
+  const S=Math.floor(t);
+  if(S!==sonS){boya();sonS=S}
+  $('saat').textContent=ss(S);$('t').value=S;$('t').setAttribute('aria-valuetext',ss(S));
+  const ge=V.hex.filter(h=>h.tau[S]>h.mi).length;
+  $('stat').innerHTML=[['#257de0',L_.gorevde,hav],['#008a17',L_.sarjda,sar],['#6b6b6b',L_.bekleyen,D.length-hav-sar],['#b5122b',L_.gecikenh,ge]]
+   .map(x=>'<span class="st"><span class="sw" style="background:'+x[0]+';border-radius:50%;vertical-align:-2px"></span> '+x[1]+': <b>'+x[2]+'</b></span>').join('');
+  if(sel){const bas=Math.floor(Math.min(s,143)/12)*12,yol=[];for(let q=bas;q<=s;q++)yol.push(yer(sel,q));yol.push(sel.m.getLatLng());iz.setLatLngs(yol);
+   $('info').innerHTML='<b>'+sel.id+'</b> · '+L_.ev+' '+sel.home+' · '+L_.batarya+' <b>%'+Math.round(sel.E[S])+'</b> · '+L_['a_'+sel.act[s]]+(sel.pos[S+(S<144?1:0)][0]==='H'?' ('+sel.pos[S+(S<144?1:0)]+')':'')}
+  else{iz.setLatLngs([]);$('info').textContent=L_.sec}}
+ let oyn=false,son=0;
+ const dug=()=>$('play').textContent=oyn?'❚❚ '+L_.dur:'▶ '+L_.oynat;
+ function kare(z){if(!oyn)return;const dt=Math.min(.1,(z-son)/1000);son=z;t=Math.min(144,t+dt*2*$('hiz').value);ciz();
+  if(t>=144){oyn=false;dug()}else requestAnimationFrame(kare)}
+ $('play').onclick=()=>{oyn=!oyn;if(oyn&&t>=144)t=0;dug();if(oyn){son=performance.now();requestAnimationFrame(kare)}};
+ $('t').oninput=e=>{t=+e.target.value;ciz()};$('hiz').setAttribute('aria-label',L_.hiz);$('t').setAttribute('aria-label',L_.saat);
+ dug();ciz();
+}
+</script>
