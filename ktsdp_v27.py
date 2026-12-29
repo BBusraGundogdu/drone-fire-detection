@@ -208,6 +208,11 @@ class Config:
     WEATHER_CSV     = os.path.join(SCRIPT_DIR, "seferihisar_hava.csv")
     WEATHER_DATE    = "2025-08-14"      # YER TUTUCU -- secilen_gunler.csv'den secin
     W_NOFLY         = None              # [V27] ucus yasagi esigi (m/s, 100 m ruzgari blok maks.)
+    # [V29] Rejim carpani duyarliligi: None -> weather.py varsayilani
+    # (dusuk 1.6, normal 1.0, yuksek 0.7, kritik 0.5). Ornek:
+    # REJIM_K = {"dusuk": 2.0, "yuksek": 0.55, "kritik": 0.35}; REJIM_ADI = "siki"
+    REJIM_K         = None
+    REJIM_ADI       = None
                                         # None -> weather.py varsayilani (10.0). Duyarlilik icin
                                         # ruzgar_duyarlilik.py 9.25 / 12 dener.
 
@@ -348,6 +353,8 @@ def setup_weather(cfg, hex_ids, base_max_interval):
     wcfg.ENERGY_KAPPA = cfg.ENERGY_KAPPA
     if getattr(cfg, "W_NOFLY", None) is not None:          # [V27] duyarlilik
         wcfg.W_NOFLY = float(cfg.W_NOFLY)
+    if getattr(cfg, "REJIM_K", None):                      # [V29] duyarlilik
+        wcfg.K = dict(wx.WeatherConfig.K, **cfg.REJIM_K)
 
     if cfg.WEATHER_MODE == "sentetik":
         df_h = wx.make_synthetic_day(cfg.WEATHER_ARKETIP)
@@ -1489,6 +1496,8 @@ def kol_etiketi(cfg):
     w = getattr(cfg, "W_NOFLY", None)                        # [V27] duyarlilik
     if w is not None and abs(float(w) - wx.WeatherConfig.W_NOFLY) > 1e-9:
         etiket += f"_w{float(w):g}"
+    if getattr(cfg, "REJIM_ADI", None):                      # [V29] duyarlilik
+        etiket += f"_r{cfg.REJIM_ADI}"
     return etiket + uc
 
 

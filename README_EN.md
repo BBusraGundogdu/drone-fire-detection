@@ -27,7 +27,7 @@ The work was also carried out as the team's graduation project in Industrial Eng
 - **Rolling-horizon MILP** (`ktsdp_v27.py`): 12 blocks × 2 hours with 10-minute time slots; includes the terminal cost (V28) and the first-visit reward (V29).
 - **Large scale** (`partition_zones.py`, `v25_zone_runner.py`, `aggregate_zones.py`): splitting the 340 cells into station zones and merging the results.
 - **Full-day ALNS** (`alns_v29.py`): adaptive large neighbourhood search over the priority coefficients of the simple rule; every solution satisfies all model constraints.
-- **Experiment scripts** (`kol_bc_kosum.py`, `olcek_kosum.py`, `ruzgar_duyarlilik.py`, `uc_kosum.py`, `odul_test.py`).
+- **Experiment scripts** (`kol_bc_kosum.py`, `olcek_kosum.py`, `ruzgar_duyarlilik.py`, `rejim_duyarlilik.py`, `alns_tohum.py`, `uc_kosum.py`, `odul_test.py`).
 - `alns/`: metaheuristic code from the graduation project period (kept for comparison).
 - `drone-demo/`: interactive Streamlit demo (Gurobi not required).
 - `sonuclar_ozet/`: summary result tables used in the report.
@@ -68,19 +68,24 @@ Total delay (the sum of minutes by which the allowed revisit interval is exceede
 
 The full-day ALNS gave the lowest delay at every scale. All results: `sonuclar_ozet/kural_gurobi_alns_tum.csv`.
 
-Fleet size (110 cells, Arm A, simple rule), utilisation / delay in min·slot: 9 drones 102% / 88,221; 12 drones 77% / 17,097; 15 drones 61% / 1,763. File: `filo_110_kolA_kural.csv`.
+Fleet size (110 cells, Arm A, simple rule), utilisation / delay in min·slot: 9 drones 102% / 88,221; 12 drones 77% / 17,097; 15 drones 61% / 1,763. File: `sonuclar_ozet/filo_110_kolA_kural.csv`.
+
+Sensitivity and repeat analyses (44 cells):
+- No-fly wind threshold 9.25 / 10 / 12 m/s, simple rule: `sonuclar_ozet/ruzgar_ozeti_kural.csv` (`python ruzgar_duyarlilik.py --kural`)
+- Danger regime multipliers, loose / current / strict set, simple rule: `sonuclar_ozet/rejim_ozeti_kural.csv` (`python rejim_duyarlilik.py`)
+- ALNS repeated with different random seeds (42, 1, 7): `sonuclar_ozet/alns_tohum_ozeti.csv` (`python alns_tohum.py`). ALNS gave lower delay than Gurobi for every seed.
 
 ## Known limitations
 
 - The energy model covers flight energy and a 1-minute scan within a time slot; hovering for the rest of the slot is not included. The assumed consumption of 2% per minute corresponds to 50 minutes of flight (DJI M30T: 41 minutes at most). Fleet size is therefore underestimated. We expect the comparison between methods to be little affected, but this has not been tested.
 - The danger regime multipliers (1.6 / 1.0 / 0.7 / 0.5), the revisit interval limits (180–360 min) and the risk weights are design assumptions.
-- The danger classes have not been validated against real fire records, and each scenario was evaluated with a single run.
+- The danger classes have not been validated against real fire records. Gurobi and the simple rule were run once per scenario; ALNS was run with three seeds on 44 cells and one seed on 110 and 340 cells.
 
 ## Data sources
 
 - Weather: ERA5 reanalysis (Hersbach et al., 2020) via Open-Meteo (Zippenfenig, 2023). Open-Meteo data is licensed under CC BY 4.0.
 - Risk map: CORINE Land Cover, OpenStreetMap, SRTM.
-- Drone and station parameters: DJI Matrice 30T and BS30 technical specifications.
+- Drone and station parameters: DJI Matrice 30T and DJI Dock technical specifications.
 
 ## Citation
 

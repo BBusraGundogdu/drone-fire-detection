@@ -32,6 +32,8 @@ KULLANIM
   python alns_v29.py 110 hepsi --dron 15
   python alns_v29.py bolge hepsi                  (Kol A + Kol B normal gün)
   --sure <dakika> ile süre değiştirilebilir. Biten koşumlar atlanır.
+  --tohum <n> ile rastgele sayı tohumu değiştirilir (varsayılan 42); verilirse
+  etikete "_s<n>" eklenir, ör. kolB_2017-09-02_uc6_ilk_alns_s7.
 
 Çıktı: aynı CSV/PNG düzeni, etikete "_alns" eklenir (ör. kolA_uc6_ilk_alns),
        ayrıca alns_gunluk.csv (iterasyon geçmişi).
@@ -52,6 +54,7 @@ import pandas as pd
 SURE_DK = {"44": 20, "110": 40, "bolge": 30}
 W_MIN, W_MAX = 0.25, 4.0
 SEED = 42
+TOHUM_EKI = ""          # --tohum verilirse "_s<n>"
 ISLEM_ADLARI_B = ["rastgele", "en_kotu", "mekansal", "zaman"]
 ISLEM_ADLARI_O = ["aciliyet", "ileri_bakis", "risk", "rastgele"]
 
@@ -227,12 +230,17 @@ def alns(D, sure_s):
                 return a
         return a
 
+    bos = 0
     while time.time() - t0 < sure_s:
         it += 1
         ab, ao = sec(agir_b), sec(agir_o)
         secim = bozma(ab, D, bloklar, rng)
-        if not secim:
-            break
+        if not secim:            # bu operatör aday bulamadı -> başka operatör dene
+            bos += 1
+            if bos >= 500:       # hiçbir operatör aday bulamıyor -> dur
+                break
+            continue
+        bos = 0
         w2 = onarma(ao, D, bloklar, w, secim, rng)
         bas = min(b for b, _ in secim)
         b2 = D.coz(w2, bas, bloklar)
@@ -326,7 +334,7 @@ def tek_kosum(K, PA, olcek, kol, tarih, dron, sure_s):
             cfg.DRONES_HOME = dron_dagilimi(dron)
         K.apply_kol(cfg)
         cfg.ONCELIK = {0: {}}
-        hedef = os.path.join(cfg.OUTPUT_DIR, K.kol_etiketi(cfg))
+        hedef = os.path.join(cfg.OUTPUT_DIR, K.kol_etiketi(cfg) + TOHUM_EKI)
         cfg.ONCELIK = None
         print(f"\n{'#' * 70}\nALNS | {olcek} hücre | Kol {kol} {tarih or ''} | "
               f"{len(cfg.DRONES_HOME)} dron | {sure_s / 60:.0f} dk | {time.strftime('%d.%m %H:%M')}")
@@ -340,7 +348,7 @@ def tek_kosum(K, PA, olcek, kol, tarih, dron, sure_s):
     for z in PA.STATION_IDS:
         cfg = Z.make_zone_config(z, kol, tarih)
         cfg.ONCELIK = {0: {}}
-        etiket = re.sub(r"_d\d+$", "", K.kol_etiketi(cfg))
+        etiket = re.sub(r"_d\d+$", "", K.kol_etiketi(cfg)) + TOHUM_EKI
         cfg.ONCELIK = None
         hedef = PA.zone_result_dir(z, etiket)
         print(f"\n{'#' * 70}\nALNS | bölge {z} | {len(cfg.DRONES_HOME)} dron | Kol {kol} "
@@ -365,8 +373,12 @@ def main():
     argv = sys.argv[1:]
     sure = float(argv[argv.index("--sure") + 1]) if "--sure" in argv else None
     dron = int(argv[argv.index("--dron") + 1]) if "--dron" in argv else None
+    global SEED, TOHUM_EKI
+    if "--tohum" in argv:
+        SEED = int(argv[argv.index("--tohum") + 1])
+        TOHUM_EKI = f"_s{SEED}"
     args = [a for k, a in enumerate(argv) if not a.startswith("--")
-            and not (k > 0 and argv[k - 1] in ("--sure", "--dron"))]
+            and not (k > 0 and argv[k - 1] in ("--sure", "--dron", "--tohum"))]
     if len(args) < 2 or args[0] not in ("44", "110", "bolge") or \
             args[1].upper() not in ("A", "B", "C", "HEPSI"):
         print(__doc__)
