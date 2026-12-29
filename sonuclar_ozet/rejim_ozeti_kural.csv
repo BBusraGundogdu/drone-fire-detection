@@ -1,0 +1,10 @@
+etiket,kol,tarih,sinif,w_nofly,uc_agirlik,dron,durum,sure_dk,cozulen_blok,ucus_disi_blok,toplam_amac,toplam_gecikme_dk,risk_agir_gecikme,ort_gecikme_dk_hex_dilim,ihlal_hex,maks_hex_gecikme_dk,ziyaret_edilen_hex,ort_enerji_carpani
+kolB_2017-09-02_uc6_ilk_kural,B,2017-09-02,normal,10.0,6.0,7,ONCEDEN,0.0,12,0,381462.0,5501.0,21535.0,0.868,40,622.5,44,1.0
+kolB_2017-09-02_rgevsek_uc6_ilk_kural,B,2017-09-02,normal,10.0,6.0,7,TAMAM,0.6,12,0,10870.0,336.6,1093.0,0.053,9,203.125,44,1.0
+kolB_2017-09-02_rsiki_uc6_ilk_kural,B,2017-09-02,normal,10.0,6.0,7,TAMAM,0.7,12,0,874464.0,12215.4,47353.0,1.928,41,1051.2499999999995,44,1.0
+kolB_2023-07-14_uc6_ilk_kural,B,2023-07-14,yuksek,10.0,6.0,7,ONCEDEN,0.0,12,1,1538729.0,24530.5,96641.0,3.872,44,2157.5,44,1.0
+kolB_2023-07-14_rgevsek_uc6_ilk_kural,B,2023-07-14,yuksek,10.0,6.0,7,TAMAM,0.8,12,1,413018.0,7260.6,26454.0,1.146,39,1372.0,44,1.0
+kolB_2023-07-14_rsiki_uc6_ilk_kural,B,2023-07-14,yuksek,10.0,6.0,7,TAMAM,0.7,12,1,2905072.0,44745.8,174200.0,7.062,44,4152.5,44,1.0
+kolB_2019-07-01_uc6_ilk_kural,B,2019-07-01,kritik,10.0,6.0,7,ONCEDEN,0.0,12,7,12836120.0,266143.8,1163048.0,42.005,44,11224.0,44,1.0
+kolB_2019-07-01_rgevsek_uc6_ilk_kural,B,2019-07-01,kritik,10.0,6.0,7,TAMAM,0.7,12,7,11789725.0,249394.8,1084244.0,39.362,44,9434.75,44,1.0
+kolB_2019-07-01_rsiki_uc6_ilk_kural,B,2019-07-01,kritik,10.0,6.0,7,TAMAM,0.7,12,7,13016352.0,267417.1,1154420.0,42.206,44,12309.25,44,1.0
